@@ -170,7 +170,7 @@ function render(arr){
     <div class="rows">
       <div class="row"><b>รายการ</b>${esc(o.item)}</div>
       <div class="row"><b>แพ็ก</b>${esc(o.pack)}</div>
-      <div class="row"><b>UID</b>${esc(o.uid)}</div>
+      <div class="row"><b>UID</b><span>${esc(o.uid??'')}</span> <button type="button" class="ymk-copy-uid btn soft" aria-label="คัดลอก UID" style="padding:4px 8px;font-size:12px;vertical-align:middle">📋</button></div>
       <div class="row"><b>Server</b>${esc(o.server)}</div>
       <div class="row"><b>ชื่อเรียก</b>${esc(o.name||'-')}</div>
       <div class="row"><b>ชำระผ่าน</b>${esc(o.paymentMethod)}</div>
@@ -191,6 +191,42 @@ function render(arr){
       <button class="btn danger delete">ลบ</button>
     </div>
   </div>`).join('');
+
+  // Bind each button to its own order after every render.
+  root.querySelectorAll('.ymk-copy-uid').forEach((btn,i)=>{
+    const uid=String(arr[i].uid??'').trim();
+    if(!uid){btn.disabled=true;return;}
+    let reset;
+    btn.addEventListener('click',async()=>{
+      let copied=false;
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          await navigator.clipboard.writeText(uid);
+          copied=true;
+        }
+      }catch(e){}
+      if(!copied){
+        const field=document.createElement('textarea');
+        field.value=uid;
+        field.setAttribute('readonly','');
+        field.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';
+        document.body.appendChild(field);
+        try{
+          field.focus();
+          field.select();
+          field.setSelectionRange(0,field.value.length);
+          copied=document.execCommand('copy');
+        }catch(e){}finally{field.remove();btn.focus();}
+      }
+      clearTimeout(reset);
+      btn.textContent=copied?'คัดลอกแล้ว ✓':'คัดลอกไม่สำเร็จ';
+      btn.setAttribute('aria-label',copied?'คัดลอกแล้ว':'คัดลอกไม่สำเร็จ ลองอีกครั้ง');
+      reset=setTimeout(()=>{
+        btn.textContent='📋';
+        btn.setAttribute('aria-label','คัดลอก UID');
+      },1800);
+    });
+  });
 
   root.querySelectorAll('.shopStatus').forEach(sel=>{
     sel.addEventListener('change',e=>updateStatus(
